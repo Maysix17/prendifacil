@@ -6,7 +6,7 @@ import { Table, TableHeader, TableBody, TableColumn, TableRow, TableCell } from 
 import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, useDisclosure } from "@heroui/modal";
 import { Select, SelectItem } from "@heroui/select";
 import { addToast } from "@heroui/toast";
-import { fetchWithAuth } from "../utils/auth";
+import axios from "axios";
 
 const Empenios = () => {
   const [empenios, setEmpenios] = useState([]);
@@ -40,13 +40,12 @@ const Empenios = () => {
         ? `http://localhost:3001/empenio/buscar/${termino}`
         : 'http://localhost:3001/empenio/listar';
 
-      const response = await fetchWithAuth(endpoint);
-      const data = await response.json();
+      const response = await axios.get(endpoint);
 
-      if (response.ok) {
-        setEmpenios(data.data || []);
+      if (response.status === 200) {
+        setEmpenios(response.data.data || []);
       } else {
-        console.error('Error al cargar empeños:', data.message);
+        console.error('Error al cargar empeños:', response.data.message);
         setEmpenios([]);
       }
     } catch (error) {
@@ -59,10 +58,9 @@ const Empenios = () => {
   // Cargar usuarios para el select
   const loadUsuarios = async () => {
     try {
-      const response = await fetchWithAuth('http://localhost:3001/usuario/listar');
-      const data = await response.json();
-      if (response.ok) {
-        setUsuarios(data.data || []);
+      const response = await axios.get('http://localhost:3001/usuario/listar');
+      if (response.status === 200) {
+        setUsuarios(response.data.data || []);
       }
     } catch (error) {
       console.error('Error cargando usuarios:', error);
@@ -85,19 +83,15 @@ const Empenios = () => {
   const handleCreate = async (e) => {
     e.preventDefault();
     try {
-      const response = await fetchWithAuth('http://localhost:3001/empenio/registrar', {
-        method: 'POST',
-        body: JSON.stringify({
-          usuario: formData.usuario,
-          descripcion: formData.descripcion,
-          interes: formData.interes,
-          meses: formData.meses
-        })
+      const response = await axios.post('http://localhost:3001/empenio/registrar', {
+        usuario: formData.usuario,
+        descripcion: formData.descripcion,
+        interes: formData.interes,
+        meses: formData.meses,
+        articulos: [] // Sin artículos por ahora
       });
 
-      const data = await response.json();
-
-      if (response.ok) {
+      if (response.status === 200) {
         addToast({
           title: "Empeño creado",
           description: "El empeño ha sido registrado exitosamente",
@@ -110,7 +104,7 @@ const Empenios = () => {
       } else {
         addToast({
           title: "Error al crear empeño",
-          description: data.message || "Ha ocurrido un error",
+          description: response.data.message || "Ha ocurrido un error",
           color: "danger",
           timeout: 3000,
         });
@@ -130,14 +124,9 @@ const Empenios = () => {
   const handleUpdate = async (e) => {
     e.preventDefault();
     try {
-      const response = await fetchWithAuth(`http://localhost:3001/empenio/actualizar/${selectedEmpenio.id_empenio}`, {
-        method: 'PUT',
-        body: JSON.stringify(editFormData)
-      });
+      const response = await axios.put(`http://localhost:3001/empenio/actualizar/${selectedEmpenio.id_empenio}`, editFormData);
 
-      const data = await response.json();
-
-      if (response.ok) {
+      if (response.status === 200) {
         addToast({
           title: "Empeño actualizado",
           description: "Los cambios han sido guardados exitosamente",
@@ -150,7 +139,7 @@ const Empenios = () => {
       } else {
         addToast({
           title: "Error al actualizar",
-          description: data.message || "Ha ocurrido un error",
+          description: response.data.message || "Ha ocurrido un error",
           color: "danger",
           timeout: 3000,
         });
@@ -171,13 +160,9 @@ const Empenios = () => {
     if (!confirm('¿Está seguro de eliminar este empeño?')) return;
 
     try {
-      const response = await fetchWithAuth(`http://localhost:3001/empenio/eliminar/${id}`, {
-        method: 'DELETE'
-      });
+      const response = await axios.delete(`http://localhost:3001/empenio/eliminar/${id}`);
 
-      const data = await response.json();
-
-      if (response.ok) {
+      if (response.status === 200) {
         addToast({
           title: "Empeño eliminado",
           description: "El empeño ha sido eliminado del sistema",
@@ -188,7 +173,7 @@ const Empenios = () => {
       } else {
         addToast({
           title: "Error al eliminar",
-          description: data.message || "Ha ocurrido un error",
+          description: response.data.message || "Ha ocurrido un error",
           color: "danger",
           timeout: 3000,
         });
@@ -339,9 +324,10 @@ const Empenios = () => {
                     setFormData({...formData, usuario: selectedValue});
                   }}
                   required
+                  className="w-full"
                 >
                   {usuarios.map((usuario) => (
-                    <SelectItem key={usuario.id_usuario.toString()}>
+                    <SelectItem key={usuario.id_usuario.toString()} textValue={`${usuario.nombres} - ${usuario.identificacion}`}>
                       {usuario.nombres} - {usuario.identificacion}
                     </SelectItem>
                   ))}
@@ -463,9 +449,10 @@ const Empenios = () => {
                   setEditFormData({...editFormData, usuario: selectedValue});
                 }}
                 required
+                className="w-full"
               >
                 {usuarios.map((usuario) => (
-                  <SelectItem key={usuario.id_usuario.toString()}>
+                  <SelectItem key={usuario.id_usuario.toString()} textValue={`${usuario.nombres} - ${usuario.identificacion}`}>
                     {usuario.nombres} - {usuario.identificacion}
                   </SelectItem>
                 ))}

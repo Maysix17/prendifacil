@@ -1,4 +1,21 @@
-import { useState, useEffect } from "react";
+/**
+ * COMPONENTE ARTICULOS
+ *
+ * Gestión completa de artículos y tipos de artículo en el sistema de prendería.
+ * Permite CRUD completo de artículos con asociación a empeños y tipos,
+ * así como gestión de tipos de artículo.
+ *
+ * Funcionalidades:
+ * - Listado, creación, edición y eliminación de artículos
+ * - Asociación de artículos con empeños y tipos
+ * - Gestión de estados (empeñado/retirado)
+ * - Búsqueda por descripción o tipo
+ * - Gestión completa de tipos de artículo
+ * - Interfaz con pestañas para separar artículos y tipos
+ */
+
+import { useState, useEffect } from "react"; // Hooks de React para estado y efectos
+// Importar componentes de HeroUI para la interfaz
 import { Card, CardHeader, CardBody } from "@heroui/card";
 import { Button } from "@heroui/button";
 import { Input } from "@heroui/input";
@@ -6,32 +23,29 @@ import { Table, TableHeader, TableBody, TableColumn, TableRow, TableCell } from 
 import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, useDisclosure } from "@heroui/modal";
 import { Select, SelectItem } from "@heroui/select";
 import { Tabs, Tab } from "@heroui/tabs";
-import { addToast } from "@heroui/toast";
-import { fetchWithAuth } from "../utils/auth";
+import { addToast } from "@heroui/toast"; // Para mostrar notificaciones
+import axios from "axios"; // Cliente HTTP para peticiones al backend
 
+// Componente principal para gestión de artículos
 const Articulos = () => {
-  // Estados para artículos
-  const [articulos, setArticulos] = useState([]);
-  const [empenios, setEmpenios] = useState([]);
-  const [tiposArticulo, setTiposArticulo] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedArticulo, setSelectedArticulo] = useState(null);
+  // Estados para gestión de artículos
+  const [articulos, setArticulos] = useState([]); // Lista de artículos
+  const [empenios, setEmpenios] = useState([]); // Lista de empeños disponibles
+  const [tiposArticulo, setTiposArticulo] = useState([]); // Lista de tipos de artículo
+  const [loading, setLoading] = useState(true); // Estado de carga
+  const [searchTerm, setSearchTerm] = useState(""); // Término de búsqueda
+  const [selectedArticulo, setSelectedArticulo] = useState(null); // Artículo seleccionado para editar/ver
 
-  // Estados para tipos de artículo
-  const [tiposArticuloList, setTiposArticuloList] = useState([]);
-  const [selectedTipoArticulo, setSelectedTipoArticulo] = useState(null);
+  // Estados para gestión de tipos de artículo
+  const [tiposArticuloList, setTiposArticuloList] = useState([]); // Lista completa de tipos
+  const [selectedTipoArticulo, setSelectedTipoArticulo] = useState(null); // Tipo seleccionado para editar
 
-  // Estados para formularios
+  // Estados para formularios de artículos
   const [articuloForm, setArticuloForm] = useState({
-    empenio: "",
-    tipo: "",
-    descripcion: "",
-    estado: "empeñado"
-  });
-
-  const [tipoArticuloForm, setTipoArticuloForm] = useState({
-    nombres: ""
+    empenio: "", // ID del empeño asociado
+    tipo: "", // ID del tipo de artículo
+    descripcion: "", // Descripción del artículo
+    estado: "empeñado" // Estado inicial
   });
 
   const [editArticuloForm, setEditArticuloForm] = useState({
@@ -41,109 +55,116 @@ const Articulos = () => {
     estado: "empeñado"
   });
 
+  // Estados para formularios de tipos de artículo
+  const [tipoArticuloForm, setTipoArticuloForm] = useState({
+    nombres: "" // Nombre del tipo de artículo
+  });
+
   const [editTipoArticuloForm, setEditTipoArticuloForm] = useState({
     nombres: ""
   });
 
-  // Modales
+  // Estados para controlar la apertura/cierre de modales usando useDisclosure de HeroUI
   const { isOpen: isArticuloCreateOpen, onOpen: onArticuloCreateOpen, onClose: onArticuloCreateClose } = useDisclosure();
   const { isOpen: isArticuloEditOpen, onOpen: onArticuloEditOpen, onClose: onArticuloEditClose } = useDisclosure();
   const { isOpen: isArticuloViewOpen, onOpen: onArticuloViewOpen, onClose: onArticuloViewClose } = useDisclosure();
   const { isOpen: isTipoCreateOpen, onOpen: onTipoCreateOpen, onClose: onTipoCreateClose } = useDisclosure();
   const { isOpen: isTipoEditOpen, onOpen: onTipoEditOpen, onClose: onTipoEditClose } = useDisclosure();
 
-  // Cargar datos
+  // Función para cargar artículos desde el backend
   const loadArticulos = async (termino = "") => {
     try {
-      setLoading(true);
+      setLoading(true); // Activar estado de carga
+      // Determinar endpoint según si hay búsqueda o no
       const endpoint = termino
-        ? `http://localhost:3001/articulo/buscar/${termino}`
-        : 'http://localhost:3001/articulo/listar';
+        ? `http://localhost:3001/articulo/buscar/${termino}` // Endpoint de búsqueda
+        : 'http://localhost:3001/articulo/listar'; // Endpoint general
 
-      const response = await fetchWithAuth(endpoint);
-      const data = await response.json();
+      const response = await axios.get(endpoint); // Petición GET al backend
 
-      if (response.ok) {
-        setArticulos(data.data || []);
+      if (response.status === 200) {
+        setArticulos(response.data.data || []); // Actualizar estado con datos
       } else {
-        console.error('Error al cargar artículos:', data.message);
-        setArticulos([]);
+        console.error('Error al cargar artículos:', response.data.message);
+        setArticulos([]); // Limpiar lista en caso de error
       }
     } catch (error) {
       console.error('Error cargando artículos:', error);
     } finally {
-      setLoading(false);
+      setLoading(false); // Desactivar estado de carga
     }
   };
 
+  // Función para cargar lista de empeños disponibles
   const loadEmpenios = async () => {
     try {
-      const response = await fetchWithAuth('http://localhost:3001/empenio/listar');
-      const data = await response.json();
-      if (response.ok) {
-        setEmpenios(data.data || []);
+      const response = await axios.get('http://localhost:3001/empenio/listar');
+      if (response.status === 200) {
+        setEmpenios(response.data.data || []); // Actualizar lista de empeños
       }
     } catch (error) {
       console.error('Error cargando empeños:', error);
     }
   };
 
+  // Función para cargar tipos de artículo
   const loadTiposArticulo = async () => {
     try {
-      const response = await fetchWithAuth('http://localhost:3001/tipoarticulo/listar');
-      const data = await response.json();
-      if (response.ok) {
-        setTiposArticulo(data.data || []);
-        setTiposArticuloList(data.data || []);
+      const response = await axios.get('http://localhost:3001/tipoarticulo/listar');
+      if (response.status === 200) {
+        setTiposArticulo(response.data.data || []); // Para selects en formularios
+        setTiposArticuloList(response.data.data || []); // Para tabla de tipos
       }
     } catch (error) {
       console.error('Error cargando tipos de artículo:', error);
     }
   };
 
+  // useEffect para cargar datos iniciales al montar el componente
   useEffect(() => {
-    loadArticulos();
-    loadEmpenios();
-    loadTiposArticulo();
+    loadArticulos(); // Cargar artículos
+    loadEmpenios(); // Cargar empeños
+    loadTiposArticulo(); // Cargar tipos de artículo
   }, []);
 
-  // Buscar artículos
+  // Función para manejar búsqueda de artículos
   const handleSearch = (e) => {
-    e.preventDefault();
-    loadArticulos(searchTerm);
+    e.preventDefault(); // Prevenir recarga de página
+    loadArticulos(searchTerm); // Cargar artículos con filtro de búsqueda
   };
 
-  // CRUD Artículos
+  // Funciones CRUD para Artículos
+
+  // Función para crear un nuevo artículo
   const handleCreateArticulo = async (e) => {
-    e.preventDefault();
+    e.preventDefault(); // Prevenir comportamiento por defecto del formulario
     try {
-      const response = await fetchWithAuth('http://localhost:3001/articulo/registrar', {
-        method: 'POST',
-        body: JSON.stringify(articuloForm)
-      });
+      // Enviar datos del formulario al backend
+      const response = await axios.post('http://localhost:3001/articulo/registrar', articuloForm);
 
-      const data = await response.json();
-
-      if (response.ok) {
+      if (response.status === 200) {
+        // Mostrar notificación de éxito
         addToast({
           title: "Artículo creado",
           description: "El artículo ha sido registrado exitosamente",
           color: "success",
           timeout: 3000,
         });
-        onArticuloCreateClose();
-        setArticuloForm({ empenio: "", tipo: "", descripcion: "", estado: "empeñado" });
-        loadArticulos();
+        onArticuloCreateClose(); // Cerrar modal
+        setArticuloForm({ empenio: "", tipo: "", descripcion: "", estado: "empeñado" }); // Limpiar formulario
+        loadArticulos(); // Recargar lista de artículos
       } else {
+        // Mostrar error del backend
         addToast({
           title: "Error al crear artículo",
-          description: data.message || "Ha ocurrido un error",
+          description: response.data.message || "Ha ocurrido un error",
           color: "danger",
           timeout: 3000,
         });
       }
     } catch (error) {
       console.error('Error:', error);
+      // Mostrar error de conexión
       addToast({
         title: "Error de conexión",
         description: "No se pudo conectar con el servidor",
@@ -156,14 +177,9 @@ const Articulos = () => {
   const handleUpdateArticulo = async (e) => {
     e.preventDefault();
     try {
-      const response = await fetchWithAuth(`http://localhost:3001/articulo/actualizar/${selectedArticulo.id_articulo}`, {
-        method: 'PUT',
-        body: JSON.stringify(editArticuloForm)
-      });
+      const response = await axios.put(`http://localhost:3001/articulo/actualizar/${selectedArticulo.id_articulo}`, editArticuloForm);
 
-      const data = await response.json();
-
-      if (response.ok) {
+      if (response.status === 200) {
         addToast({
           title: "Artículo actualizado",
           description: "Los cambios han sido guardados exitosamente",
@@ -176,7 +192,7 @@ const Articulos = () => {
       } else {
         addToast({
           title: "Error al actualizar",
-          description: data.message || "Ha ocurrido un error",
+          description: response.data.message || "Ha ocurrido un error",
           color: "danger",
           timeout: 3000,
         });
@@ -196,13 +212,9 @@ const Articulos = () => {
     if (!confirm('¿Está seguro de eliminar este artículo?')) return;
 
     try {
-      const response = await fetchWithAuth(`http://localhost:3001/articulo/eliminar/${id}`, {
-        method: 'DELETE'
-      });
+      const response = await axios.delete(`http://localhost:3001/articulo/eliminar/${id}`);
 
-      const data = await response.json();
-
-      if (response.ok) {
+      if (response.status === 200) {
         addToast({
           title: "Artículo eliminado",
           description: "El artículo ha sido eliminado del sistema",
@@ -213,7 +225,7 @@ const Articulos = () => {
       } else {
         addToast({
           title: "Error al eliminar",
-          description: data.message || "Ha ocurrido un error",
+          description: response.data.message || "Ha ocurrido un error",
           color: "danger",
           timeout: 3000,
         });
@@ -233,14 +245,9 @@ const Articulos = () => {
   const handleCreateTipoArticulo = async (e) => {
     e.preventDefault();
     try {
-      const response = await fetchWithAuth('http://localhost:3001/tipoarticulo/registrar', {
-        method: 'POST',
-        body: JSON.stringify(tipoArticuloForm)
-      });
+      const response = await axios.post('http://localhost:3001/tipoarticulo/registrar', tipoArticuloForm);
 
-      const data = await response.json();
-
-      if (response.ok) {
+      if (response.status === 200) {
         addToast({
           title: "Tipo de artículo creado",
           description: "El tipo de artículo ha sido registrado exitosamente",
@@ -253,7 +260,7 @@ const Articulos = () => {
       } else {
         addToast({
           title: "Error al crear tipo",
-          description: data.message || "Ha ocurrido un error",
+          description: response.data.message || "Ha ocurrido un error",
           color: "danger",
           timeout: 3000,
         });
@@ -272,14 +279,9 @@ const Articulos = () => {
   const handleUpdateTipoArticulo = async (e) => {
     e.preventDefault();
     try {
-      const response = await fetchWithAuth(`http://localhost:3001/tipoarticulo/actualizar/${selectedTipoArticulo.id_tipo_articulo}`, {
-        method: 'PUT',
-        body: JSON.stringify(editTipoArticuloForm)
-      });
+      const response = await axios.put(`http://localhost:3001/tipoarticulo/actualizar/${selectedTipoArticulo.id_tipo_articulo}`, editTipoArticuloForm);
 
-      const data = await response.json();
-
-      if (response.ok) {
+      if (response.status === 200) {
         addToast({
           title: "Tipo de artículo actualizado",
           description: "Los cambios han sido guardados exitosamente",
@@ -292,7 +294,7 @@ const Articulos = () => {
       } else {
         addToast({
           title: "Error al actualizar",
-          description: data.message || "Ha ocurrido un error",
+          description: response.data.message || "Ha ocurrido un error",
           color: "danger",
           timeout: 3000,
         });
@@ -312,13 +314,9 @@ const Articulos = () => {
     if (!confirm('¿Está seguro de eliminar este tipo de artículo?')) return;
 
     try {
-      const response = await fetchWithAuth(`http://localhost:3001/tipoarticulo/eliminar/${id}`, {
-        method: 'DELETE'
-      });
+      const response = await axios.delete(`http://localhost:3001/tipoarticulo/eliminar/${id}`);
 
-      const data = await response.json();
-
-      if (response.ok) {
+      if (response.status === 200) {
         addToast({
           title: "Tipo de artículo eliminado",
           description: "El tipo de artículo ha sido eliminado del sistema",
@@ -329,7 +327,7 @@ const Articulos = () => {
       } else {
         addToast({
           title: "Error al eliminar",
-          description: data.message || "Ha ocurrido un error",
+          description: response.data.message || "Ha ocurrido un error",
           color: "danger",
           timeout: 3000,
         });
@@ -555,9 +553,10 @@ const Articulos = () => {
                   setArticuloForm({...articuloForm, empenio: selectedValue});
                 }}
                 required
+                className="w-full"
               >
                 {empenios.map((empenio) => (
-                  <SelectItem key={empenio.id_empenio.toString()}>
+                  <SelectItem key={empenio.id_empenio.toString()} textValue={`${empenio.descripcion} - ${empenio.usuarioRel?.nombres}`}>
                     {empenio.descripcion} - {empenio.usuarioRel?.nombres}
                   </SelectItem>
                 ))}
@@ -572,9 +571,10 @@ const Articulos = () => {
                   setArticuloForm({...articuloForm, tipo: selectedValue});
                 }}
                 required
+                className="w-full"
               >
                 {tiposArticulo.map((tipo) => (
-                  <SelectItem key={tipo.id_tipo_articulo.toString()}>
+                  <SelectItem key={tipo.id_tipo_articulo.toString()} textValue={tipo.nombres}>
                     {tipo.nombres}
                   </SelectItem>
                 ))}
@@ -597,6 +597,7 @@ const Articulos = () => {
                   setArticuloForm({...articuloForm, estado: selectedValue});
                 }}
                 required
+                className="w-full"
               >
                 <SelectItem key="empeñado">Empeñado</SelectItem>
                 <SelectItem key="retirado">Retirado</SelectItem>
@@ -660,9 +661,10 @@ const Articulos = () => {
                   setEditArticuloForm({...editArticuloForm, empenio: selectedValue});
                 }}
                 required
+                className="w-full"
               >
                 {empenios.map((empenio) => (
-                  <SelectItem key={empenio.id_empenio.toString()}>
+                  <SelectItem key={empenio.id_empenio.toString()} textValue={`${empenio.descripcion} - ${empenio.usuarioRel?.nombres}`}>
                     {empenio.descripcion} - {empenio.usuarioRel?.nombres}
                   </SelectItem>
                 ))}
@@ -677,9 +679,10 @@ const Articulos = () => {
                   setEditArticuloForm({...editArticuloForm, tipo: selectedValue});
                 }}
                 required
+                className="w-full"
               >
                 {tiposArticulo.map((tipo) => (
-                  <SelectItem key={tipo.id_tipo_articulo.toString()}>
+                  <SelectItem key={tipo.id_tipo_articulo.toString()} textValue={tipo.nombres}>
                     {tipo.nombres}
                   </SelectItem>
                 ))}
@@ -702,6 +705,7 @@ const Articulos = () => {
                   setEditArticuloForm({...editArticuloForm, estado: selectedValue});
                 }}
                 required
+                className="w-full"
               >
                 <SelectItem key="empeñado">Empeñado</SelectItem>
                 <SelectItem key="retirado">Retirado</SelectItem>
@@ -781,6 +785,7 @@ const Articulos = () => {
           </form>
         </ModalContent>
       </Modal>
+
     </div>
   );
 };

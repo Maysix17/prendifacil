@@ -10,11 +10,12 @@ import { verificarToken } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// Rutas protegidas (requieren token)
-router.post('/registrar', verificarToken, registrarEmpenio);
-router.get('/listar', verificarToken, listarEmpenios);
-router.get('/obtener/:id_empenio', verificarToken, obtenerEmpenio);
-router.put('/actualizar/:id_empenio', verificarToken, actualizarEmpenio);
-router.delete('/eliminar/:id_empenio', verificarToken, eliminarEmpenio);
+// Rutas sin token (temporalmente)
+router.post('/registrar', registrarEmpenio);
+router.get('/listar', listarEmpenios);
+router.get('/buscar/:termino', listarEmpenios);
+router.get('/obtener/:id_empenio', obtenerEmpenio);
+router.put('/actualizar/:id_empenio', actualizarEmpenio);
+router.delete('/eliminar/:id_empenio', eliminarEmpenio);
 
 export default router;

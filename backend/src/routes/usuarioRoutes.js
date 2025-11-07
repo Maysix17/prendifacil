@@ -15,11 +15,11 @@ const router = express.Router();
 router.post('/login', loginUsuario);
 router.post('/registrar', registrarUsuario);
 
-// Rutas protegidas (requieren token)
-router.put('/actualizar/:id_usuario', verificarToken, actualizarUsuario);
-router.get('/listar', verificarToken, listarUsuarios);
-router.get('/buscar/:termino', verificarToken, listarUsuarios); // Búsqueda por parámetro en URL
-router.get('/obtener/:id_usuario', verificarToken, obtenerUsuario);
-router.delete('/eliminar/:id_usuario', verificarToken, eliminarUsuario);
+// Rutas sin token (temporalmente)
+router.put('/actualizar/:id_usuario', actualizarUsuario);
+router.get('/listar', listarUsuarios);
+router.get('/buscar/:termino', listarUsuarios);
+router.get('/obtener/:id_usuario', obtenerUsuario);
+router.delete('/eliminar/:id_usuario', eliminarUsuario);
 
 export default router;

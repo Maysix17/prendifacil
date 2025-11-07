@@ -6,7 +6,7 @@ import { Table, TableHeader, TableBody, TableColumn, TableRow, TableCell } from 
 import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, useDisclosure } from "@heroui/modal";
 import { Alert } from "@heroui/alert";
 import { addToast } from "@heroui/toast";
-import { fetchWithAuth } from "../utils/auth";
+import axios from "axios";
 
 const Usuarios = () => {
   const [usuarios, setUsuarios] = useState([]);
@@ -23,7 +23,6 @@ const Usuarios = () => {
     nombres: "",
     direccion: "",
     telefono: "",
-    password: ""
   });
 
   const [editFormData, setEditFormData] = useState({
@@ -41,18 +40,17 @@ const Usuarios = () => {
         ? `http://localhost:3001/usuario/buscar/${termino}`
         : 'http://localhost:3001/usuario/listar';
 
-      const response = await fetchWithAuth(endpoint);
-      const data = await response.json();
+      const response = await axios.get(endpoint);
 
-      if (response.ok) {
+      if (response.status === 200) {
         // Filtrar usuarios para no mostrar contraseñas
-        const usuariosFiltrados = (data.data || []).map(usuario => {
+        const usuariosFiltrados = (response.data.data || []).map(usuario => {
           const { password, ...usuarioSinPassword } = usuario;
           return usuarioSinPassword;
         });
         setUsuarios(usuariosFiltrados);
       } else {
-        console.error('Error al cargar usuarios:', data.message);
+        console.error('Error al cargar usuarios:', response.data.message);
         setUsuarios([]);
       }
     } catch (error) {
@@ -76,20 +74,15 @@ const Usuarios = () => {
   const handleCreate = async (e) => {
     e.preventDefault();
     try {
-      const response = await fetchWithAuth('http://localhost:3001/usuario/registrar', {
-        method: 'POST',
-        body: JSON.stringify({
-          identificacion: formData.identificacion,
-          nombres: formData.nombres,
-          direccion: formData.direccion,
-          telefono: formData.telefono,
-          password: formData.password
-        })
+      const response = await axios.post('http://localhost:3001/usuario/registrar', {
+        identificacion: formData.identificacion,
+        nombres: formData.nombres,
+        direccion: formData.direccion,
+        telefono: formData.telefono,
+        password: "default123" // Password por defecto
       });
 
-      const data = await response.json();
-
-      if (response.ok) {
+      if (response.status === 200) {
         addToast({
           title: "Usuario creado",
           description: "El usuario ha sido registrado exitosamente",
@@ -97,19 +90,24 @@ const Usuarios = () => {
           timeout: 3000,
         });
         onCreateClose();
-        setFormData({ identificacion: "", nombres: "", direccion: "", telefono: "", password: "" });
+        setFormData({ identificacion: "", nombres: "", direccion: "", telefono: "" });
         loadUsuarios();
       } else {
         addToast({
           title: "Error al crear usuario",
-          description: data.message || "Ha ocurrido un error",
+          description: response.data.message || "Ha ocurrido un error",
           color: "danger",
           timeout: 3000,
         });
       }
     } catch (error) {
       console.error('Error:', error);
-      alert('Error de conexión');
+      addToast({
+        title: "Error de conexión",
+        description: "No se pudo conectar con el servidor",
+        color: "danger",
+        timeout: 3000,
+      });
     }
   };
 
@@ -117,14 +115,9 @@ const Usuarios = () => {
   const handleUpdate = async (e) => {
     e.preventDefault();
     try {
-      const response = await fetchWithAuth(`http://localhost:3001/usuario/actualizar/${selectedUsuario.id_usuario}`, {
-        method: 'PUT',
-        body: JSON.stringify(editFormData)
-      });
+      const response = await axios.put(`http://localhost:3001/usuario/actualizar/${selectedUsuario.id_usuario}`, editFormData);
 
-      const data = await response.json();
-
-      if (response.ok) {
+      if (response.status === 200) {
         addToast({
           title: "Usuario actualizado",
           description: "Los cambios han sido guardados exitosamente",
@@ -137,14 +130,19 @@ const Usuarios = () => {
       } else {
         addToast({
           title: "Error al actualizar",
-          description: data.message || "Ha ocurrido un error",
+          description: response.data.message || "Ha ocurrido un error",
           color: "danger",
           timeout: 3000,
         });
       }
     } catch (error) {
       console.error('Error:', error);
-      alert('Error de conexión');
+      addToast({
+        title: "Error de conexión",
+        description: "No se pudo conectar con el servidor",
+        color: "danger",
+        timeout: 3000,
+      });
     }
   };
 
@@ -153,13 +151,9 @@ const Usuarios = () => {
     if (!confirm('¿Está seguro de eliminar este usuario?')) return;
 
     try {
-      const response = await fetchWithAuth(`http://localhost:3001/usuario/eliminar/${id}`, {
-        method: 'DELETE'
-      });
+      const response = await axios.delete(`http://localhost:3001/usuario/eliminar/${id}`);
 
-      const data = await response.json();
-
-      if (response.ok) {
+      if (response.status === 200) {
         addToast({
           title: "Usuario eliminado",
           description: "El usuario ha sido eliminado del sistema",
@@ -170,14 +164,19 @@ const Usuarios = () => {
       } else {
         addToast({
           title: "Error al eliminar",
-          description: data.message || "Ha ocurrido un error",
+          description: response.data.message || "Ha ocurrido un error",
           color: "danger",
           timeout: 3000,
         });
       }
     } catch (error) {
       console.error('Error:', error);
-      alert('Error de conexión');
+      addToast({
+        title: "Error de conexión",
+        description: "No se pudo conectar con el servidor",
+        color: "danger",
+        timeout: 3000,
+      });
     }
   };
 
@@ -339,14 +338,6 @@ const Usuarios = () => {
                 name="telefono"
                 value={formData.telefono}
                 onChange={(e) => setFormData({...formData, telefono: e.target.value})}
-                required
-                fullWidth
-              />
-              <Input
-                label="Password"
-                name="password"
-                value={formData.password}
-                onChange={(e) => setFormData({...formData, password: e.target.value})}
                 required
                 fullWidth
               />
